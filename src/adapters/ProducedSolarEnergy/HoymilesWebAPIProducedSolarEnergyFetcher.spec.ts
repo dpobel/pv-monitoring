@@ -40,8 +40,8 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
           });
       });
 
-      it('should throw a "FailToGenerateToken" error', () => {
-        assert.rejects(sut.fetch(day), FailToGenerateToken);
+      it('should throw a "FailToGenerateToken" error', async () => {
+        await assert.rejects(sut.fetch(day), FailToGenerateToken);
       });
     });
 
@@ -71,7 +71,7 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
               "/pvm-report/api/0/station/report/count_eq_by_station",
               (query) => {
                 return (
-                  query.sid_list.join(",") === plantId &&
+                  query.sid_list?.join(",") === plantId &&
                   query.start_date === day.YYYYMMDD &&
                   query.end_date === day.YYYYMMDD
                 );
@@ -107,8 +107,11 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
             });
         });
 
-        it("should return the produced solar energy of the day", () => {
-          assert.rejects(sut.fetch(day), FailToRetrieveProducedSolarEnergy);
+        it("should return the produced solar energy of the day", async () => {
+          await assert.rejects(
+            sut.fetch(day),
+            FailToRetrieveProducedSolarEnergy,
+          );
         });
       });
     });
