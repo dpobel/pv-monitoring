@@ -23,14 +23,19 @@ export class FailToFetchElectricityConsumption extends Error {
   }
 }
 
-// the `linky` library types `interval_reading` without `interval_length`, but
-// the API does return it, so we refine the type locally.
-// TODO: report or fix it in a PR
-type IntervalReading = {
-  value: string;
-  date: string;
-  interval_length: "PT15M" | "PT30M";
+// the `linky` library types the load curve points without `p` (the interval
+// length), but the API does return it, so we refine the type locally.
+type LoadCurvePoint = {
+  v: string;
+  d: string;
+  p: "PT15M" | "PT30M";
 };
+
+export class MissingLoadCurveValue extends Error {
+  constructor(date: string) {
+    super(`Missing load curve value at ${date}`);
+  }
+}
 
 export class BokubLinkyElectricityConsumptionFetcher
   implements ElectricityConsumptionFetcher
@@ -51,39 +56,41 @@ export class BokubLinkyElectricityConsumptionFetcher
         `Fetched electricity consumption for ${day}, received`,
         response,
       );
+      const points = response.grandeur[0]?.points ?? [];
+      for (const point of points) {
+        if (point.v === null) {
+          throw new MissingLoadCurveValue(point.d);
+        }
+      }
       return this.computeConsumption(
-        (response.interval_reading as IntervalReading[]).sort(
-          (measure1, measure2) => {
-            return measure1.date.localeCompare(measure2.date);
-          },
-        ),
+        (points as LoadCurvePoint[]).sort((measure1, measure2) => {
+          return measure1.d.localeCompare(measure2.d);
+        }),
       );
     } catch (error) {
       throw new FailToFetchElectricityConsumption(day, error as Error);
     }
   }
 
-  private computeConsumption(
-    interval_reading: IntervalReading[],
-  ): ElectricityConsumption {
+  private computeConsumption(points: LoadCurvePoint[]): ElectricityConsumption {
     let totalOffPeak = 0;
     let totalPeak = 0;
     let previousEndTime = new Time(0, 0, 0);
-    for (const metering of interval_reading) {
-      const endTime = this.createTime(metering.date);
+    for (const metering of points) {
+      const endTime = this.createTime(metering.d);
       const timeSlot = this.createTimeSlot(
         previousEndTime,
         endTime,
-        metering.interval_length,
+        metering.p,
       );
       if (this.peakHoursSchedule.isInsidePeakHour(timeSlot)) {
-        totalPeak += Number(metering.value);
+        totalPeak += Number(metering.v);
       } else {
-        totalOffPeak += Number(metering.value);
+        totalOffPeak += Number(metering.v);
       }
       previousEndTime = endTime;
     }
-    const divisor = interval_reading[0]?.interval_length === "PT15M" ? 4 : 2;
+    const divisor = points[0]?.p === "PT15M" ? 4 : 2;
     // each value is a mean of the power consumption during a timeslot so we need to divide by the number of timeslot
     // per hour. Since the beginning of may 2026, intervals are 15 minutes long, previously they were 30 minutes long.
     return new ElectricityConsumption(

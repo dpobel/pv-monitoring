@@ -111,6 +111,24 @@ describe("BokubLinkyElectricityConsumptionFetcher", () => {
     assert.deepEqual(consumption, new ElectricityConsumption(12057, 6655));
   });
 
+  it("should fail when a load curve value is missing", async () => {
+    const day = new Day(new Month(11, 2024), 15);
+    const [first, ...others] = loadCurveResponseData.grandeur[0].points;
+    mock.method(client, "getLoadCurve", () => {
+      return Promise.resolve({
+        ...loadCurveResponseData,
+        grandeur: [
+          {
+            ...loadCurveResponseData.grandeur[0],
+            points: [{ ...first, v: null }, ...others],
+          },
+        ],
+      });
+    });
+
+    await assert.rejects(sut.fetch(day), FailToFetchElectricityConsumption);
+  });
+
   it("should handle error when fetching the consumption of the day", async () => {
     const day = new Day(new Month(11, 2024), 15);
     mock.method(client, "getLoadCurve", () => {
