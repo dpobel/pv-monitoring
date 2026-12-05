@@ -71,7 +71,7 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
               "/pvm-report/api/0/station/report/count_eq_by_station",
               (query) => {
                 return (
-                  query.sid_list.join(",") === plantId &&
+                  query.sid_list?.join(",") === plantId &&
                   query.start_date === day.YYYYMMDD &&
                   query.end_date === day.YYYYMMDD
                 );
