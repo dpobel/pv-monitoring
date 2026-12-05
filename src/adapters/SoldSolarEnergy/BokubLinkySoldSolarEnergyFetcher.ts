@@ -37,7 +37,11 @@ export class BokubLinkySoldSolarEnergyFetcher
         `Fetched electricity production for ${day}, received`,
         response,
       );
-      return new SoldSolarEnergy(Number(response.interval_reading[0].value));
+      const value = response.grandeur[0]?.points[0]?.v;
+      if (value === undefined || value === null) {
+        throw new Error("No daily production value in the response");
+      }
+      return new SoldSolarEnergy(Number(value));
     } catch (error) {
       throw new FailToFetchSoldSolarEnergy(day, error as Error);
     }
