@@ -40,8 +40,8 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
           });
       });
 
-      it('should throw a "FailToGenerateToken" error', () => {
-        assert.rejects(sut.fetch(day), FailToGenerateToken);
+      it('should throw a "FailToGenerateToken" error', async () => {
+        await assert.rejects(sut.fetch(day), FailToGenerateToken);
       });
     });
 
@@ -107,8 +107,11 @@ describe("HoymilesWebAPIProducedSolarEnergyFetcher", () => {
             });
         });
 
-        it("should return the produced solar energy of the day", () => {
-          assert.rejects(sut.fetch(day), FailToRetrieveProducedSolarEnergy);
+        it("should return the produced solar energy of the day", async () => {
+          await assert.rejects(
+            sut.fetch(day),
+            FailToRetrieveProducedSolarEnergy,
+          );
         });
       });
     });
