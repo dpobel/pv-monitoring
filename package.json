@@ -33,7 +33,7 @@
     "google-spreadsheet": "^5.2.0",
     "linky": "^3.0.0",
     "minimist": "^1.2.8",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
